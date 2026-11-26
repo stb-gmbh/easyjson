@@ -10,6 +10,8 @@ REPORT zjson_remove_fields.
 
 DATA gv_field TYPE c LENGTH 255.
 PARAMETERS p_file TYPE string LOWER CASE OBLIGATORY.
+SELECTION-SCREEN COMMENT /1(79) lbl_enc.
+PARAMETERS p_enc TYPE abap_encoding DEFAULT '1160' OBLIGATORY.
 SELECTION-SCREEN SKIP.
 SELECTION-SCREEN COMMENT /1(79) lbl_rep.
 SELECT-OPTIONS s_rep FOR gv_field LOWER CASE NO INTERVALS.
@@ -293,6 +295,7 @@ CLASS lcl_json IMPLEMENTATION.
 ENDCLASS.
 
 INITIALIZATION.
+  lbl_enc = 'Eingabe-Codepage: 1160 = Windows-1252, 4110 = UTF-8'.
   lbl_rep  = 'report: zu entfernende Felder'.
   lbl_emp  = 'employee: zu entfernende Felder'.
   lbl_cash = 'cashAdvanceApplication: zu entfernende Felder'.
@@ -326,6 +329,8 @@ START-OF-SELECTION.
   DATA lo_json TYPE REF TO lcl_json.
   DATA lo_error TYPE REF TO cx_root.
   DATA lo_parse TYPE REF TO lcx_json.
+  DATA lv_encoding TYPE abap_encoding.
+  DATA lo_converter TYPE REF TO cl_abap_conv_in_ce.
   IF sy-batch = abap_true.
     MESSAGE 'Dieser Report benoetigt eine SAP-GUI-Frontend-Sitzung' TYPE 'S'
       DISPLAY LIKE 'E'.
@@ -350,12 +355,16 @@ START-OF-SELECTION.
         MESSAGE 'Dateikonvertierung fehlgeschlagen' TYPE 'S' DISPLAY LIKE 'E'.
         RETURN.
       ENDIF.
+      lv_encoding = p_enc.
       IF xstrlen( lv_raw ) >= 3.
         IF lv_raw(3) = 'EFBBBF'.
           lv_raw = lv_raw+3.
+          lv_encoding = '4110'.
         ENDIF.
       ENDIF.
-      lv_text = cl_abap_codepage=>convert_from( source = lv_raw ).
+      lo_converter = cl_abap_conv_in_ce=>create(
+        encoding = lv_encoding input = lv_raw ignore_cerr = abap_false ).
+      lo_converter->read( IMPORTING data = lv_text ).
       CREATE OBJECT lo_json.
       lv_result = lo_json->run( lv_text ).
       IF p_save = abap_true.
