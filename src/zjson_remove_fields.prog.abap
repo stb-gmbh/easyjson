@@ -294,6 +294,60 @@ CLASS lcl_json IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS.
 
+CLASS lcl_format DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS pretty IMPORTING iv_json TYPE string
+                         RETURNING VALUE(rv_json) TYPE string.
+ENDCLASS.
+CLASS lcl_format IMPLEMENTATION.
+  METHOD pretty.
+    DATA offset TYPE i.
+    DATA depth TYPE i.
+    DATA char TYPE string.
+    DATA in_string TYPE abap_bool.
+    DATA escaped TYPE abap_bool.
+    DATA indent TYPE string.
+    DO strlen( iv_json ) TIMES.
+      offset = sy-index - 1.
+      char = iv_json+offset(1).
+      IF in_string = abap_true.
+        rv_json = rv_json && char.
+        IF escaped = abap_true.
+          escaped = abap_false.
+        ELSEIF char = '\'.
+          escaped = abap_true.
+        ELSEIF char = '"'.
+          in_string = abap_false.
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+      CASE char.
+        WHEN '"'.
+          in_string = abap_true.
+          rv_json = rv_json && char.
+        WHEN '{' OR '['.
+          depth = depth + 1.
+          indent = repeat( val = ` ` occ = depth * 2 ).
+          rv_json = rv_json && char && cl_abap_char_utilities=>newline
+                    && indent.
+        WHEN '}' OR ']'.
+          depth = depth - 1.
+          indent = repeat( val = ` ` occ = depth * 2 ).
+          rv_json = rv_json && cl_abap_char_utilities=>newline
+                    && indent && char.
+        WHEN ','.
+          indent = repeat( val = ` ` occ = depth * 2 ).
+          rv_json = rv_json && char && cl_abap_char_utilities=>newline
+                    && indent.
+        WHEN ':'.
+          rv_json = rv_json && `: `.
+        WHEN OTHERS.
+          rv_json = rv_json && char.
+      ENDCASE.
+    ENDDO.
+  ENDMETHOD.
+ENDCLASS.
+
 INITIALIZATION.
   lbl_enc = 'Eingabe-Codepage: 1160 = Windows-1252, 4110 = UTF-8'.
   lbl_rep  = 'report: zu entfernende Felder'.
@@ -367,12 +421,25 @@ START-OF-SELECTION.
       lo_converter->read( IMPORTING data = lv_text ).
       CREATE OBJECT lo_json.
       lv_result = lo_json->run( lv_text ).
+      lv_result = lcl_format=>pretty( lv_result ).
+      cl_demo_output=>write_text(
+        |Entfernte Felder: { lo_json->removed }| ).
+      IF p_save = abap_true.
+        cl_demo_output=>write_text(
+          'Nach dem Schliessen dieser Vorschau folgt der Speicherdialog.' ).
+      ENDIF.
+      cl_demo_output=>write_text( lv_result ).
+      cl_demo_output=>display( ).
+      lv_name = p_file.
+      REPLACE REGEX '^.*[\\/]' IN lv_name WITH ''.
+      REPLACE REGEX '\.[^.]*$' IN lv_name WITH ''.
+      lv_name = lv_name && '_edit.json'.
       IF p_save = abap_true.
         cl_gui_frontend_services=>file_save_dialog(
           EXPORTING window_title = 'Bereinigtes JSON speichern'
-                    default_extension = 'txt'
-                    default_file_name = 'json_bereinigt.txt'
-                    file_filter = 'Textdateien (*.txt)|*.txt|'
+                    default_extension = 'json'
+                    default_file_name = lv_name
+                    file_filter = 'JSON-Dateien (*.json)|*.json|'
           CHANGING filename = lv_name path = lv_path fullpath = lv_full
                    user_action = lv_action
           EXCEPTIONS OTHERS = 1 ).
@@ -398,10 +465,6 @@ START-OF-SELECTION.
           ENDIF.
         ENDIF.
       ENDIF.
-      cl_demo_output=>write_text(
-        |Entfernte Felder: { lo_json->removed }| ).
-      cl_demo_output=>write_text( lv_result ).
-      cl_demo_output=>display( ).
     CATCH lcx_json INTO lo_parse.
       MESSAGE lo_parse->detail TYPE 'S' DISPLAY LIKE 'E'.
     CATCH cx_root INTO lo_error.
