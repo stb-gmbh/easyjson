@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<abapGit version="v1.0.0" serializer="LCL_OBJECT_PROG" serializer_version="v1.0.0">
+ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
+  <asx:values>
+   <PROGDIR>
+    <NAME>ZJSON_REMOVE_FIELDS</NAME>
+    <SUBC>1</SUBC>
+    <RLOAD>E</RLOAD>
+    <FIXPT>X</FIXPT>
+    <UCCHECK>X</UCCHECK>
+   </PROGDIR>
+   <TPOOL>
+    <item><ID>R</ID><ENTRY>JSON-Felder bereinigen</ENTRY><LENGTH>21</LENGTH></item>
+    <item><ID>S</ID><KEY>P_FILE</KEY><ENTRY>JSON-Textdatei</ENTRY><LENGTH>14</LENGTH></item>
+    <item><ID>S</ID><KEY>P_SAVE</KEY><ENTRY>Bereinigte Datei herunterladen</ENTRY><LENGTH>30</LENGTH></item>
+    <item><ID>S</ID><KEY>S_REP</KEY><ENTRY>report</ENTRY><LENGTH>6</LENGTH></item>
+    <item><ID>S</ID><KEY>S_EMP</KEY><ENTRY>employee</ENTRY><LENGTH>8</LENGTH></item>
+    <item><ID>S</ID><KEY>S_CASH</KEY><ENTRY>cashAdvanceApplication</ENTRY><LENGTH>22</LENGTH></item>
+    <item><ID>S</ID><KEY>S_EXP</KEY><ENTRY>expenseEntry</ENTRY><LENGTH>12</LENGTH></item>
+    <item><ID>S</ID><KEY>S_TRAV</KEY><ENTRY>travelAllowances</ENTRY><LENGTH>16</LENGTH></item>
+   </TPOOL>
+  </asx:values>
+ </asx:abap>
+</abapGit>
